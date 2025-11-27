@@ -1,286 +1,561 @@
-// Subscription Box Template - JavaScript
-// Owner: RSK World (rskworld.in)
-// Founder: Molla Samser
-// Designer & Tester: Rima Khatun
-// Contact: help@rskworld.in | support@rskworld.in | +91 93305 39277
-// Website: https://rskworld.in
-// Address: Nutanhat, Mongolkote, Purba Burdwan, West Bengal, India, 713147
-// This template is owned by RSK World. All rights reserved.
+/**
+ * Beauty Products HTML Template
+ * Interactive JavaScript Functionality
+ * 
+ * Template by RSK World (rskworld.in)
+ * Contact: help@rskworld.in | support@rskworld.in
+ * Phone: +91 93305 39277
+ * Website: https://rskworld.in
+ * 
+ * Founder: Molla Samser
+ * Designer & Tester: Rima Khatun
+ */
 
-// Mobile Navigation Toggle
-document.addEventListener('DOMContentLoaded', function() {
-    const hamburger = document.querySelector('.hamburger');
-    const navMenu = document.querySelector('.nav-menu');
+// DOM Elements
+const menuToggle = document.getElementById('menuToggle');
+const navMenu = document.querySelector('.nav-menu');
+const cartBtn = document.getElementById('cartBtn');
+const cartSidebar = document.getElementById('cartSidebar');
+const cartOverlay = document.getElementById('cartOverlay');
+const closeCart = document.getElementById('closeCart');
+const cartItems = document.getElementById('cartItems');
+const cartCount = document.querySelector('.cart-count');
 
-    if (hamburger) {
-        hamburger.addEventListener('click', function() {
-            navMenu.classList.toggle('active');
-            hamburger.classList.toggle('active');
-        });
-    }
-
-    // Close mobile menu when clicking on a link
-    const navLinks = document.querySelectorAll('.nav-menu a');
-    navLinks.forEach(link => {
-        link.addEventListener('click', function() {
-            navMenu.classList.remove('active');
-            hamburger.classList.remove('active');
-        });
+// Mobile Menu Toggle
+if (menuToggle) {
+    menuToggle.addEventListener('click', () => {
+        navMenu.classList.toggle('active');
     });
+}
 
-    // Smooth scrolling for anchor links
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function(e) {
-            const href = this.getAttribute('href');
-            if (href !== '#' && href !== '#login' && href !== '#signup') {
-                e.preventDefault();
-                const target = document.querySelector(href);
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            }
-        });
-    });
-
-    // Initialize customization
-    initCustomization();
-    
-    // Initialize dashboard
-    initDashboard();
-    
-    // Set minimum date for gift delivery
-    const deliveryDateInput = document.getElementById('delivery-date');
-    if (deliveryDateInput) {
-        const today = new Date();
-        today.setDate(today.getDate() + 1);
-        deliveryDateInput.min = today.toISOString().split('T')[0];
+// Close mobile menu when clicking outside
+document.addEventListener('click', (e) => {
+    if (!navMenu.contains(e.target) && !menuToggle.contains(e.target)) {
+        navMenu.classList.remove('active');
     }
 });
 
-// Plan Selection
-function selectPlan(planType) {
-    alert(`You selected the ${planType.charAt(0).toUpperCase() + planType.slice(1)} plan! This would normally redirect to checkout.`);
-    // In a real application, this would redirect to checkout or open a modal
-}
-
-// Customization Functions
-let currentStep = 1;
-const totalSteps = 4;
-
-function initCustomization() {
-    // Category selection
-    const categoryCards = document.querySelectorAll('.category-card');
-    categoryCards.forEach(card => {
-        card.addEventListener('click', function() {
-            categoryCards.forEach(c => c.classList.remove('selected'));
-            this.classList.add('selected');
-            updateReview('category', this.querySelector('h4').textContent);
-        });
-    });
-
-    // Preference checkboxes
-    const preferences = document.querySelectorAll('input[name="preference"]');
-    preferences.forEach(pref => {
-        pref.addEventListener('change', function() {
-            updatePreferences();
-        });
-    });
-
-    // Frequency selection
-    const frequencies = document.querySelectorAll('input[name="frequency"]');
-    frequencies.forEach(freq => {
-        freq.addEventListener('change', function() {
-            const selected = document.querySelector('input[name="frequency"]:checked');
-            if (selected) {
-                updateReview('frequency', selected.value.charAt(0).toUpperCase() + selected.value.slice(1));
-            }
-        });
+// Cart Sidebar Toggle
+if (cartBtn) {
+    cartBtn.addEventListener('click', () => {
+        cartSidebar.classList.add('active');
+        cartOverlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
     });
 }
 
-function nextStep() {
-    if (currentStep < totalSteps) {
-        // Hide current panel
-        document.getElementById(`panel-${currentStep}`).classList.remove('active');
-        document.querySelector(`.customization-step[data-step="${currentStep}"]`).classList.remove('active');
-        
-        // Show next panel
-        currentStep++;
-        document.getElementById(`panel-${currentStep}`).classList.add('active');
-        document.querySelector(`.customization-step[data-step="${currentStep}"]`).classList.add('active');
-        
-        // Update navigation buttons
-        updateNavigationButtons();
+if (closeCart) {
+    closeCart.addEventListener('click', closeCartSidebar);
+}
+
+if (cartOverlay) {
+    cartOverlay.addEventListener('click', closeCartSidebar);
+}
+
+function closeCartSidebar() {
+    cartSidebar.classList.remove('active');
+    cartOverlay.classList.remove('active');
+    document.body.style.overflow = '';
+}
+
+// Cart Management
+let cart = JSON.parse(localStorage.getItem('beautyCart')) || [];
+
+function updateCartCount() {
+    const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+    if (cartCount) {
+        cartCount.textContent = totalItems;
+        cartCount.style.display = totalItems > 0 ? 'flex' : 'none';
     }
 }
 
-function previousStep() {
-    if (currentStep > 1) {
-        // Hide current panel
-        document.getElementById(`panel-${currentStep}`).classList.remove('active');
-        document.querySelector(`.customization-step[data-step="${currentStep}"]`).classList.remove('active');
-        
-        // Show previous panel
-        currentStep--;
-        document.getElementById(`panel-${currentStep}`).classList.add('active');
-        document.querySelector(`.customization-step[data-step="${currentStep}"]`).classList.add('active');
-        
-        // Update navigation buttons
-        updateNavigationButtons();
-    }
-}
-
-function updateNavigationButtons() {
-    const prevBtn = document.getElementById('prev-btn');
-    const nextBtn = document.getElementById('next-btn');
+function renderCart() {
+    if (!cartItems) return;
     
-    if (prevBtn && nextBtn) {
-        prevBtn.style.display = currentStep > 1 ? 'inline-block' : 'none';
-        
-        if (currentStep === totalSteps) {
-            nextBtn.style.display = 'none';
-        } else {
-            nextBtn.style.display = 'inline-block';
-        }
+    if (cart.length === 0) {
+        cartItems.innerHTML = '<p class="empty-cart">Your cart is empty</p>';
+        return;
     }
+
+    const cartHTML = cart.map((item, index) => `
+        <div class="cart-item">
+            <div class="cart-item-image">
+                <i class="fas fa-spa"></i>
+            </div>
+            <div class="cart-item-info">
+                <h5>${item.name}</h5>
+                <p class="cart-item-price">$${item.price.toFixed(2)}</p>
+            </div>
+            <div class="cart-item-actions">
+                <button class="btn-icon" onclick="updateCartQuantity(${index}, -1)">
+                    <i class="fas fa-minus"></i>
+                </button>
+                <span class="cart-item-quantity">${item.quantity}</span>
+                <button class="btn-icon" onclick="updateCartQuantity(${index}, 1)">
+                    <i class="fas fa-plus"></i>
+                </button>
+                <button class="btn-icon" onclick="removeFromCart(${index})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </div>
+    `).join('');
+
+    const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    cartItems.innerHTML = cartHTML + `
+        <div class="cart-footer">
+            <div class="cart-total">
+                <strong>Total: $${total.toFixed(2)}</strong>
+            </div>
+        </div>
+    `;
 }
 
-function updateReview(type, value) {
-    const reviewElement = document.getElementById(`review-${type}`);
-    if (reviewElement) {
-        reviewElement.textContent = value;
-    }
-}
-
-function updatePreferences() {
-    const selected = Array.from(document.querySelectorAll('input[name="preference"]:checked'))
-        .map(cb => cb.nextElementSibling.nextElementSibling.textContent);
-    
-    if (selected.length > 0) {
-        updateReview('preferences', selected.join(', '));
+function addToCart(name, price) {
+    const existingItem = cart.find(item => item.name === name);
+    if (existingItem) {
+        existingItem.quantity++;
     } else {
-        updateReview('preferences', 'None selected');
+        cart.push({ name, price, quantity: 1 });
     }
+    localStorage.setItem('beautyCart', JSON.stringify(cart));
+    updateCartCount();
+    renderCart();
 }
 
-function confirmCustomization() {
-    alert('Customization confirmed! This would normally proceed to checkout.');
-    // In a real application, this would submit the form and redirect to checkout
+function updateCartQuantity(index, change) {
+    cart[index].quantity += change;
+    if (cart[index].quantity <= 0) {
+        cart.splice(index, 1);
+    }
+    localStorage.setItem('beautyCart', JSON.stringify(cart));
+    updateCartCount();
+    renderCart();
 }
 
-// Dashboard Functions
-function initDashboard() {
-    const dashboardMenuItems = document.querySelectorAll('.dashboard-menu li');
-    const dashboardTabs = document.querySelectorAll('.dashboard-tab');
-    
-    dashboardMenuItems.forEach(item => {
-        item.addEventListener('click', function() {
-            const tabName = this.getAttribute('data-tab');
-            
-            // Remove active class from all items and tabs
-            dashboardMenuItems.forEach(i => i.classList.remove('active'));
-            dashboardTabs.forEach(t => t.classList.remove('active'));
-            
-            // Add active class to clicked item and corresponding tab
-            this.classList.add('active');
-            document.getElementById(`tab-${tabName}`).classList.add('active');
-        });
-    });
+function removeFromCart(index) {
+    cart.splice(index, 1);
+    localStorage.setItem('beautyCart', JSON.stringify(cart));
+    updateCartCount();
+    renderCart();
 }
 
-// Gift Subscription Functions
-function handleGiftSubmit(event) {
-    event.preventDefault();
-    
-    const formData = {
-        recipientName: document.getElementById('recipient-name').value,
-        recipientEmail: document.getElementById('recipient-email').value,
-        plan: document.getElementById('gift-plan').value,
-        duration: document.getElementById('gift-duration').value,
-        message: document.getElementById('gift-message').value,
-        deliveryDate: document.getElementById('delivery-date').value
-    };
-    
-    alert(`Gift subscription created for ${formData.recipientName}! This would normally process payment and send confirmation.`);
-    // In a real application, this would submit to a backend API
-    
-    // Reset form
-    event.target.reset();
-}
+// Make functions globally available
+window.addToCart = addToCart;
+window.updateCartQuantity = updateCartQuantity;
+window.removeFromCart = removeFromCart;
 
-// Payment Method Functions
-function addPaymentMethod() {
-    alert('This would open a payment method form or modal. In a real application, this would integrate with a payment processor like Stripe.');
-}
+// Initialize cart
+updateCartCount();
+renderCart();
 
-// Newsletter Form
-const newsletterForm = document.querySelector('.newsletter-form');
-if (newsletterForm) {
-    newsletterForm.addEventListener('submit', function(e) {
-        e.preventDefault();
-        const email = this.querySelector('input[type="email"]').value;
-        alert(`Thank you for subscribing with ${email}!`);
-        this.reset();
-    });
-}
+// Add to cart buttons
+document.addEventListener('click', (e) => {
+    if (e.target.closest('.btn-primary') && e.target.textContent.includes('Add to Cart')) {
+        const productCard = e.target.closest('.product-card, .recommendations-table-content tr');
+        const productName = productCard.querySelector('h4, strong')?.textContent || 'Product';
+        const priceText = productCard.querySelector('.current-price')?.textContent || '$0.00';
+        const price = parseFloat(priceText.replace('$', '')) || 0;
+        addToCart(productName, price);
+        
+        // Show feedback
+        const btn = e.target;
+        const originalText = btn.textContent;
+        btn.textContent = 'Added!';
+        btn.style.background = 'var(--success-color)';
+        setTimeout(() => {
+            btn.textContent = originalText;
+            btn.style.background = '';
+        }, 2000);
+    }
+});
 
-// Scroll animations
-const observerOptions = {
-    threshold: 0.1,
-    rootMargin: '0px 0px -50px 0px'
+// Skin Tone Matcher
+const toneOptions = document.querySelectorAll('.tone-option');
+const matchedProductsGrid = document.getElementById('matchedProductsGrid');
+
+const productDatabase = {
+    fair: [
+        { name: 'Fair Foundation', price: 34.99, color: '#f4e4c1' },
+        { name: 'Light Concealer', price: 24.99, color: '#f4e4c1' },
+        { name: 'Pale Blush', price: 19.99, color: '#ffb3ba' }
+    ],
+    light: [
+        { name: 'Light Foundation', price: 34.99, color: '#e6c79a' },
+        { name: 'Natural Concealer', price: 24.99, color: '#e6c79a' },
+        { name: 'Peach Blush', price: 19.99, color: '#ffcccb' }
+    ],
+    medium: [
+        { name: 'Medium Foundation', price: 34.99, color: '#d4a574' },
+        { name: 'Warm Concealer', price: 24.99, color: '#d4a574' },
+        { name: 'Coral Blush', price: 19.99, color: '#ffa07a' }
+    ],
+    tan: [
+        { name: 'Tan Foundation', price: 34.99, color: '#b8956a' },
+        { name: 'Golden Concealer', price: 24.99, color: '#b8956a' },
+        { name: 'Bronze Blush', price: 19.99, color: '#cd853f' }
+    ],
+    deep: [
+        { name: 'Deep Foundation', price: 34.99, color: '#8b6f47' },
+        { name: 'Rich Concealer', price: 24.99, color: '#8b6f47' },
+        { name: 'Berry Blush', price: 19.99, color: '#8b4513' }
+    ],
+    rich: [
+        { name: 'Rich Foundation', price: 34.99, color: '#5c4a3a' },
+        { name: 'Deep Concealer', price: 24.99, color: '#5c4a3a' },
+        { name: 'Plum Blush', price: 19.99, color: '#654321' }
+    ]
 };
 
-const observer = new IntersectionObserver(function(entries) {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.style.opacity = '1';
-            entry.target.style.transform = 'translateY(0)';
+toneOptions.forEach(option => {
+    option.addEventListener('click', () => {
+        // Remove active class from all options
+        toneOptions.forEach(opt => opt.classList.remove('active'));
+        // Add active class to clicked option
+        option.classList.add('active');
+        
+        // Get selected tone
+        const selectedTone = option.dataset.tone;
+        const products = productDatabase[selectedTone] || [];
+        
+        // Render matched products
+        if (matchedProductsGrid) {
+            if (products.length === 0) {
+                matchedProductsGrid.innerHTML = '<p class="placeholder-text">No products found for this skin tone</p>';
+            } else {
+                matchedProductsGrid.innerHTML = products.map(product => `
+                    <div class="matched-product-card">
+                        <div class="product-swatch" style="background: ${product.color};"></div>
+                        <h5>${product.name}</h5>
+                        <p class="product-price">$${product.price.toFixed(2)}</p>
+                        <button class="btn btn-sm btn-primary" onclick="addToCart('${product.name}', ${product.price})">Add to Cart</button>
+                    </div>
+                `).join('');
+            }
         }
-    });
-}, observerOptions);
-
-// Observe elements for animation
-document.addEventListener('DOMContentLoaded', function() {
-    const animateElements = document.querySelectorAll('.plans-table, .category-card, .payment-card, .gallery-item, .gift-benefit, .overview-card');
-    
-    animateElements.forEach(el => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(20px)';
-        el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        observer.observe(el);
     });
 });
 
-// Form validation
-function validateForm(form) {
-    const inputs = form.querySelectorAll('input[required], select[required], textarea[required]');
-    let isValid = true;
-    
-    inputs.forEach(input => {
-        if (!input.value.trim()) {
-            isValid = false;
-            input.style.borderColor = '#ef4444';
-        } else {
-            input.style.borderColor = '#e5e7eb';
-        }
-    });
-    
-    return isValid;
-}
+// Ingredient Analyzer
+const analyzeBtn = document.getElementById('analyzeBtn');
+const productSearch = document.getElementById('productSearch');
+const analysisResults = document.getElementById('analysisResults');
 
-// Add form validation to all forms
-document.addEventListener('DOMContentLoaded', function() {
-    const forms = document.querySelectorAll('form');
-    forms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            if (!validateForm(this)) {
-                e.preventDefault();
-                alert('Please fill in all required fields.');
+const ingredientDatabase = {
+    'hyaluronic acid': { type: 'good', description: 'Excellent for hydration and plumping skin' },
+    'retinol': { type: 'good', description: 'Anti-aging powerhouse, reduces wrinkles' },
+    'vitamin c': { type: 'good', description: 'Brightens skin and reduces dark spots' },
+    'niacinamide': { type: 'good', description: 'Reduces inflammation and controls oil' },
+    'peptides': { type: 'good', description: 'Stimulates collagen production' },
+    'fragrance': { type: 'warning', description: 'May cause irritation in sensitive skin' },
+    'alcohol': { type: 'warning', description: 'Can be drying, use with caution' },
+    'parabens': { type: 'warning', description: 'Some concerns about long-term effects' }
+};
+
+if (analyzeBtn && productSearch) {
+    analyzeBtn.addEventListener('click', () => {
+        const searchText = productSearch.value.toLowerCase();
+        if (!searchText.trim()) {
+            alert('Please enter a product name or ingredients to analyze');
+            return;
+        }
+        
+        // Simple analysis - in real app, this would be more sophisticated
+        const foundIngredients = [];
+        Object.keys(ingredientDatabase).forEach(ingredient => {
+            if (searchText.includes(ingredient)) {
+                foundIngredients.push({
+                    name: ingredient,
+                    ...ingredientDatabase[ingredient]
+                });
             }
         });
+        
+        if (foundIngredients.length === 0) {
+            analysisResults.innerHTML = `
+                <div class="result-card">
+                    <h4>Analysis Results</h4>
+                    <p>No known ingredients detected. Please enter specific ingredient names.</p>
+                </div>
+            `;
+        } else {
+            const goodIngredients = foundIngredients.filter(i => i.type === 'good');
+            const warningIngredients = foundIngredients.filter(i => i.type === 'warning');
+            
+            let html = '<div class="result-card"><h4>Ingredient Analysis</h4><div class="ingredient-list">';
+            
+            goodIngredients.forEach(ing => {
+                html += `
+                    <div class="ingredient-item good">
+                        <i class="fas fa-check-circle"></i>
+                        <span>${ing.name.charAt(0).toUpperCase() + ing.name.slice(1)} - ${ing.description}</span>
+                    </div>
+                `;
+            });
+            
+            warningIngredients.forEach(ing => {
+                html += `
+                    <div class="ingredient-item warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span>${ing.name.charAt(0).toUpperCase() + ing.name.slice(1)} - ${ing.description}</span>
+                    </div>
+                `;
+            });
+            
+            html += '</div></div>';
+            analysisResults.innerHTML = html;
+        }
+    });
+    
+    // Allow Enter key to trigger analysis
+    productSearch.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            analyzeBtn.click();
+        }
+    });
+}
+
+// Virtual Try-On
+const tabButtons = document.querySelectorAll('.tab-btn');
+const productSelector = document.getElementById('productSelector');
+const swatchItems = document.querySelectorAll('.swatch-item');
+
+tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        // Remove active class from all tabs
+        tabButtons.forEach(b => b.classList.remove('active'));
+        // Add active class to clicked tab
+        btn.classList.add('active');
+        
+        const category = btn.dataset.category;
+        // In a real app, this would load different products based on category
+        console.log('Selected category:', category);
     });
 });
+
+swatchItems.forEach(item => {
+    item.addEventListener('click', () => {
+        // Remove active state from all swatches
+        swatchItems.forEach(i => i.classList.remove('active'));
+        // Add active state to clicked swatch
+        item.classList.add('active');
+        
+        const product = item.dataset.product;
+        console.log('Selected product:', product);
+    });
+});
+
+// Beauty Profile Form
+const beautyProfileForm = document.getElementById('beautyProfileForm');
+
+if (beautyProfileForm) {
+    beautyProfileForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        
+        const formData = new FormData(beautyProfileForm);
+        const profile = {
+            skinType: formData.get('skinType'),
+            concerns: formData.getAll('concerns'),
+            makeupStyle: formData.get('makeupStyle'),
+            budget: formData.get('budget'),
+            allergies: formData.get('allergies')
+        };
+        
+        // Save profile to localStorage
+        localStorage.setItem('beautyProfile', JSON.stringify(profile));
+        
+        // Show success message
+        alert('Profile created successfully! Check your personalized recommendations.');
+        
+        // Scroll to recommendations section
+        const recommendationsSection = document.getElementById('recommendations');
+        if (recommendationsSection) {
+            recommendationsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+    });
+}
+
+// Smooth Scroll for Navigation Links
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+            target.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+            // Close mobile menu if open
+            navMenu.classList.remove('active');
+        }
+    });
+});
+
+// Scroll to Top Button (optional enhancement)
+let scrollTopBtn = document.createElement('button');
+scrollTopBtn.innerHTML = '<i class="fas fa-arrow-up"></i>';
+scrollTopBtn.className = 'scroll-top-btn';
+scrollTopBtn.style.cssText = `
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    width: 50px;
+    height: 50px;
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    font-size: 1.25rem;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-lg);
+    z-index: 1000;
+    transition: var(--transition);
+`;
+document.body.appendChild(scrollTopBtn);
+
+scrollTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+window.addEventListener('scroll', () => {
+    if (window.pageYOffset > 300) {
+        scrollTopBtn.style.display = 'flex';
+    } else {
+        scrollTopBtn.style.display = 'none';
+    }
+});
+
+// Add hover effect to scroll button
+scrollTopBtn.addEventListener('mouseenter', () => {
+    scrollTopBtn.style.transform = 'translateY(-5px)';
+    scrollTopBtn.style.background = 'var(--primary-dark)';
+});
+
+scrollTopBtn.addEventListener('mouseleave', () => {
+    scrollTopBtn.style.transform = 'translateY(0)';
+    scrollTopBtn.style.background = 'var(--primary-color)';
+});
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', () => {
+    // Load saved profile if exists
+    const savedProfile = localStorage.getItem('beautyProfile');
+    if (savedProfile && beautyProfileForm) {
+        const profile = JSON.parse(savedProfile);
+        // Pre-fill form with saved data
+        if (profile.skinType) {
+            document.getElementById('skinType').value = profile.skinType;
+        }
+        if (profile.concerns) {
+            profile.concerns.forEach(concern => {
+                const checkbox = document.querySelector(`input[value="${concern}"]`);
+                if (checkbox) checkbox.checked = true;
+            });
+        }
+        if (profile.makeupStyle) {
+            document.getElementById('makeupStyle').value = profile.makeupStyle;
+        }
+        if (profile.budget) {
+            document.getElementById('budget').value = profile.budget;
+        }
+        if (profile.allergies) {
+            document.getElementById('allergies').value = profile.allergies;
+        }
+    }
+    
+    // Add animation on scroll
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.style.opacity = '1';
+                entry.target.style.transform = 'translateY(0)';
+            }
+        });
+    }, observerOptions);
+    
+    document.querySelectorAll('.section').forEach(section => {
+        section.style.opacity = '0';
+        section.style.transform = 'translateY(20px)';
+        section.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+        observer.observe(section);
+    });
+});
+
+// Add CSS for cart items
+const style = document.createElement('style');
+style.textContent = `
+    .cart-item {
+        display: flex;
+        gap: 1rem;
+        padding: 1rem;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .cart-item-image {
+        width: 60px;
+        height: 60px;
+        background: var(--primary-light);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary-color);
+        font-size: 1.5rem;
+    }
+    .cart-item-info {
+        flex: 1;
+    }
+    .cart-item-info h5 {
+        margin-bottom: 0.25rem;
+        color: var(--text-dark);
+    }
+    .cart-item-price {
+        color: var(--primary-color);
+        font-weight: 600;
+    }
+    .cart-item-actions {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    .cart-item-quantity {
+        min-width: 30px;
+        text-align: center;
+        font-weight: 600;
+    }
+    .matched-product-card {
+        background: var(--bg-white);
+        padding: 1rem;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: var(--shadow-sm);
+        transition: var(--transition);
+    }
+    .matched-product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-md);
+    }
+    .product-swatch {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        margin: 0 auto 1rem;
+        border: 3px solid var(--border-color);
+    }
+    .matched-product-card h5 {
+        margin-bottom: 0.5rem;
+        color: var(--text-dark);
+    }
+`;
+document.head.appendChild(style);
+
+console.log('Beauty Products Template - JavaScript Loaded Successfully!');
+console.log('Template by RSK World - rskworld.in | Contact: help@rskworld.in');
 
